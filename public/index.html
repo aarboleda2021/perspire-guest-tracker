@@ -8448,6 +8448,7 @@ async function renderToday(){
     // workflow steps live in a modal instead of a long note).
     let instructionsBtn='';
     if(t.instructions==='yesterday-first-visit')instructionsBtn=`<button class="btn btn-g btn-sm" style="border-color:var(--info);color:var(--info);font-size:11px;margin-left:6px;" onclick="event.stopPropagation();openYesterdayFirstVisitInstructions()">📋 View steps</button>`;
+    else if(t.instructions==='commission-requirements')instructionsBtn=`<button class="btn btn-g btn-sm" style="border-color:var(--info);color:var(--info);font-size:11px;margin-left:6px;" onclick="event.stopPropagation();openCommissionRequirementsInstructions()">ⓘ View requirements</button>`;
     if(instructionsBtn)scriptBtn=(scriptBtn||'')+instructionsBtn;
     else if(t.special==='cintas'&&!done)scriptBtn=`<button class="btn btn-p btn-sm" style="font-size:11px;" onclick="event.stopPropagation();openCintas()">👆 Click to log supply levels</button>`;
     let cintasSummary='';
@@ -8607,6 +8608,24 @@ function showGreenStarScript(ch,btn){
 
 // Workflow instructions popup for yesterday's first-visit follow-up call task.
 // Rendered inside the tp-script modal as a numbered list for consistency.
+// Commission requirements — closing-shift checklist so every sale actually
+// counts toward MSA commission. Rendered in the same popup as other
+// instruction modals. "MEMBERS ONLY" items are flagged inline since they
+// don't apply to package sales.
+function openCommissionRequirementsInstructions(){
+  document.getElementById('tp-script-title').textContent='💰 Commission requirements — closing checklist';
+  document.getElementById('tp-script-sub').textContent='For every membership or package you sold today, verify ALL of the below are done before you clock out. Missing any step can delay or disqualify commission on that sale.';
+  document.getElementById('tp-script-tabs').innerHTML='';
+  const items=[
+    '<strong>Credit card saved on file</strong> — ensures future billing and rebook attempts don\'t fail.',
+    '<strong>Welcome email sent</strong> — from the studio Gmail. Check the "Welcome email sent" box on their client card so we don\'t double-send.',
+    '<strong>Added to the "New Guests & Outreach" tab on the dashboard</strong> — this is how they enter the touchpoint nurture flow and get assigned to a staff member.',
+    '<strong>🆕 emoji added to preferences on their Mindbody profile</strong> — <span style="color:var(--warn);font-weight:600;">MEMBERS ONLY.</span> Skip this for package holders. The emoji is how front-desk staff recognize a brand-new member at check-in so they can give extra care.'
+  ];
+  document.getElementById('tp-script-body').innerHTML=`<ol style="margin:0 0 0 18px;padding:0;font-size:13px;line-height:1.7;">${items.map(s=>`<li style="margin-bottom:12px;">${s}</li>`).join('')}</ol><div style="margin-top:14px;padding:10px 14px;background:var(--infop);border-left:3px solid var(--info);border-radius:6px;font-size:12px;color:var(--info);line-height:1.5;">💡 If you didn't sell anything today, you can still mark this task "N/A" using the N/A button — that tells leadership you checked and had no commission steps to complete.</div>`;
+  document.getElementById('tp-script-modal').classList.add('open');
+}
+
 function openYesterdayFirstVisitInstructions(){
   document.getElementById('tp-script-title').textContent='📋 Follow-up call — how to prep';
   document.getElementById('tp-script-sub').textContent='Do this BEFORE calling each first-timer so the conversation is personal and lands the right ask.';
