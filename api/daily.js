@@ -158,6 +158,7 @@ module.exports = async function handler(req, res) {
         preBooked: l.pre_booked || 0,
         contactLogsDone: l.contact_logs_done || false,
         axleFollowupsDone: l.axle_followups_done || false,
+        commissionRequirementsDone: l.commission_requirements_done || false,
         axleShiftHours: l.axle_shift_hours !== null ? Number(l.axle_shift_hours) : null,
         axleShiftCalls: l.axle_shift_calls !== null ? l.axle_shift_calls : null,
         axleShiftTexts: l.axle_shift_texts !== null ? l.axle_shift_texts : null,
@@ -178,6 +179,7 @@ module.exports = async function handler(req, res) {
       if (b.preBooked !== undefined) updates.pre_booked = b.preBooked;
       if (b.contactLogsDone !== undefined) updates.contact_logs_done = b.contactLogsDone;
       if (b.axleFollowupsDone !== undefined) updates.axle_followups_done = b.axleFollowupsDone;
+      if (b.commissionRequirementsDone !== undefined) updates.commission_requirements_done = b.commissionRequirementsDone;
       if (b.axleShiftHours !== undefined) updates.axle_shift_hours = b.axleShiftHours;
       if (b.axleShiftCalls !== undefined) updates.axle_shift_calls = b.axleShiftCalls;
       if (b.axleShiftTexts !== undefined) updates.axle_shift_texts = b.axleShiftTexts;
