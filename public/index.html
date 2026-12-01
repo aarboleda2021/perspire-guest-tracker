@@ -1047,9 +1047,10 @@
           <div class="aft">Post a new announcement</div>
           <div class="fg"><label class="fl">Title<span class="req">*</span></label><input type="text" class="fi" id="announce-title" placeholder="e.g. New cleaning protocol starting Monday"></div>
           <div class="fg"><label class="fl">Message<span class="req">*</span></label><textarea class="fi" id="announce-content" placeholder="Share the details here..."></textarea></div>
-          <div class="frow">
-            <div class="fg"><label class="fl">Link URL (optional)</label><input type="text" class="fi" id="announce-link-url" placeholder="https://docs.google.com/..."></div>
-            <div class="fg"><label class="fl">Link label (optional)</label><input type="text" class="fi" id="announce-link-label" placeholder="View how-to guide"></div>
+          <div class="fg">
+            <label class="fl">Links (optional)</label>
+            <div id="announce-links-rows"></div>
+            <button type="button" class="btn btn-sm btn-g" onclick="addAnnouncementLinkRow()" style="margin-top:4px;">+ Add another link</button>
           </div>
           <div class="fg"><label class="fl">Posted by<span class="req">*</span></label><select class="fi" id="announce-posted-by"></select></div>
           <div style="font-size:11px;color:var(--muted);margin-bottom:13px;">Staff will see this announcement and will need to click "I've read this" to acknowledge.</div>
@@ -7503,13 +7504,46 @@ function _renderNoteCard(n,me){
 const LEADERSHIP=[{id:'amanda',name:'Amanda'},{id:'mohogany',name:'Mohogany'}];
 function leaderName(id){const l=LEADERSHIP.find(x=>x.id===id);if(l)return l.name;return sName(id)||'Unknown';}
 
+function _linkRowHTML(prefix,idx,url,label){
+  return `<div class="al-row" data-prefix="${prefix}" style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:6px;align-items:center;">
+    <input type="text" class="fi al-url" value="${(url||'').replace(/"/g,'&quot;')}" placeholder="https://docs.google.com/...">
+    <input type="text" class="fi al-label" value="${(label||'').replace(/"/g,'&quot;')}" placeholder="View how-to guide">
+    <button type="button" class="btn btn-sm btn-g" onclick="removeAnnouncementLinkRow(this,'${prefix}')" title="Remove this link" style="padding:4px 10px;">✕</button>
+  </div>`;
+}
+function _renderLinkRows(containerId,prefix,links){
+  const c=document.getElementById(containerId);if(!c)return;
+  const rows=(links&&links.length?links:[{url:'',label:''}]);
+  c.innerHTML=rows.map((l,i)=>_linkRowHTML(prefix,i,l.url,l.label)).join('');
+}
+function addAnnouncementLinkRow(){
+  const c=document.getElementById('announce-links-rows');if(!c)return;
+  c.insertAdjacentHTML('beforeend',_linkRowHTML('add',c.children.length,'',''));
+}
+function addEditLinkRow(id){
+  const c=document.getElementById('ea-links-rows-'+id);if(!c)return;
+  c.insertAdjacentHTML('beforeend',_linkRowHTML('edit-'+id,c.children.length,'',''));
+}
+function removeAnnouncementLinkRow(btn,prefix){
+  const c=btn.closest('.al-row').parentElement;
+  btn.closest('.al-row').remove();
+  // Keep at least one empty row so the user can type into something.
+  if(!c.children.length)c.insertAdjacentHTML('beforeend',_linkRowHTML(prefix,0,'',''));
+}
+function _collectLinks(containerId){
+  const c=document.getElementById(containerId);if(!c)return [];
+  return Array.from(c.querySelectorAll('.al-row')).map(r=>({
+    url:r.querySelector('.al-url').value.trim(),
+    label:r.querySelector('.al-label').value.trim()
+  })).filter(l=>l.url);
+}
+
 function toggleAddAnnouncement(){
   const f=document.getElementById('add-announcement-form');f.classList.toggle('open');
   if(f.classList.contains('open')){
     document.getElementById('announce-title').value='';
     document.getElementById('announce-content').value='';
-    document.getElementById('announce-link-url').value='';
-    document.getElementById('announce-link-label').value='';
+    _renderLinkRows('announce-links-rows','add',[]);
     document.getElementById('announce-posted-by').innerHTML=`<option value="">— Select —</option>`+LEADERSHIP.map(l=>`<option value="${l.id}">${l.name}</option>`).join('');
   }
 }
@@ -7517,15 +7551,15 @@ function toggleAddAnnouncement(){
 async function addAnnouncement(){
   const title=document.getElementById('announce-title').value.trim();
   const content=document.getElementById('announce-content').value.trim();
-  const linkUrl=document.getElementById('announce-link-url').value.trim();
-  const linkLabel=document.getElementById('announce-link-label').value.trim();
+  const links=_collectLinks('announce-links-rows');
   const postedBy=document.getElementById('announce-posted-by').value;
   if(!title){alert('Please enter a title.');return;}
   if(!content){alert('Please enter a message.');return;}
   if(!postedBy){alert('Please select who is posting this.');return;}
-  if(linkUrl&&!linkUrl.match(/^https?:\/\//)){alert('Link URL must start with http:// or https://');return;}
+  for(const l of links){if(!l.url.match(/^https?:\/\//)){alert('Link URL "'+l.url+'" must start with http:// or https://');return;}}
+  const normLinks=links.map(l=>({url:l.url,label:l.label||'View link'}));
   const id=Date.now().toString();
-  const rec={id,title,content,linkUrl:linkUrl||null,linkLabel:linkLabel||(linkUrl?'View link':null),postedBy,acknowledgments:{},createdAt:new Date().toISOString()};
+  const rec={id,title,content,links:normLinks,linkUrl:normLinks[0]?normLinks[0].url:null,linkLabel:normLinks[0]?normLinks[0].label:null,postedBy,acknowledgments:{},createdAt:new Date().toISOString()};
   if(useLocalStorage){announcements.unshift(rec);lsSave();}
   else{await api('announcements',{method:'POST',body:rec});await loadAnnouncements();}
   toggleAddAnnouncement();renderAnnouncements();
@@ -7607,13 +7641,15 @@ function editAnnouncement(id){
   const el=document.getElementById('announce-card-'+id);
   const postedOpts=LEADERSHIP.map(l=>`<option value="${l.id}" ${l.id===a.postedBy?'selected':''}>${l.name}</option>`).join('');
   const hasAcks=Object.keys(a.acknowledgments||{}).length>0;
+  const existingLinks=(a.links&&a.links.length)?a.links:(a.linkUrl?[{url:a.linkUrl,label:a.linkLabel||''}]:[]);
   el.innerHTML=`<div style="display:flex;flex-direction:column;gap:8px;padding:14px 16px;">
     <div class="aft">Edit announcement</div>
     <div class="fg" style="margin:0;"><label class="fl">Title</label><input type="text" class="fi" id="ea-title-${id}" value="${(a.title||'').replace(/"/g,'&quot;')}"></div>
     <div class="fg" style="margin:0;"><label class="fl">Message</label><textarea class="fi" id="ea-content-${id}" rows="3">${a.content||''}</textarea></div>
-    <div class="frow">
-      <div class="fg" style="margin:0;"><label class="fl">Link URL</label><input type="text" class="fi" id="ea-link-url-${id}" value="${(a.linkUrl||'').replace(/"/g,'&quot;')}" placeholder="https://..."></div>
-      <div class="fg" style="margin:0;"><label class="fl">Link label</label><input type="text" class="fi" id="ea-link-label-${id}" value="${(a.linkLabel||'').replace(/"/g,'&quot;')}"></div>
+    <div class="fg" style="margin:0;">
+      <label class="fl">Links</label>
+      <div id="ea-links-rows-${id}"></div>
+      <button type="button" class="btn btn-sm btn-g" onclick="addEditLinkRow('${id}')" style="margin-top:4px;">+ Add another link</button>
     </div>
     <div class="fg" style="margin:0;"><label class="fl">Posted by</label><select class="fi" id="ea-posted-${id}">${postedOpts}</select></div>
     ${hasAcks?`<div class="fci" style="margin-top:4px;">
@@ -7622,25 +7658,26 @@ function editAnnouncement(id){
     </div>`:''}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;"><button class="btn btn-sm btn-g" onclick="renderAnnouncements()">Cancel</button><button class="btn btn-sm btn-p" onclick="saveAnnouncementEdit('${id}')">Save changes</button></div>
   </div>`;
+  _renderLinkRows('ea-links-rows-'+id,'edit-'+id,existingLinks);
 }
 
 async function saveAnnouncementEdit(id){
   const title=document.getElementById('ea-title-'+id).value.trim();
   const content=document.getElementById('ea-content-'+id).value.trim();
-  const linkUrl=document.getElementById('ea-link-url-'+id).value.trim();
-  const linkLabel=document.getElementById('ea-link-label-'+id).value.trim();
+  const links=_collectLinks('ea-links-rows-'+id);
   const postedBy=document.getElementById('ea-posted-'+id).value;
   const resetEl=document.getElementById('ea-reset-'+id);
   const resetAcks=resetEl?resetEl.checked:false;
   if(!title){alert('Please enter a title.');return;}
   if(!content){alert('Please enter a message.');return;}
   if(!postedBy){alert('Please select who is posting this.');return;}
-  if(linkUrl&&!linkUrl.match(/^https?:\/\//)){alert('Link URL must start with http:// or https://');return;}
+  for(const l of links){if(!l.url.match(/^https?:\/\//)){alert('Link URL "'+l.url+'" must start with http:// or https://');return;}}
+  const normLinks=links.map(l=>({url:l.url,label:l.label||'View link'}));
   const a=announcements.find(x=>x.id===id);if(!a)return;
-  a.title=title;a.content=content;a.linkUrl=linkUrl||null;a.linkLabel=linkLabel||(linkUrl?'View link':null);a.postedBy=postedBy;
+  a.title=title;a.content=content;a.links=normLinks;a.linkUrl=normLinks[0]?normLinks[0].url:null;a.linkLabel=normLinks[0]?normLinks[0].label:null;a.postedBy=postedBy;
   if(resetAcks)a.acknowledgments={};
   if(useLocalStorage){lsSave();}
-  else{await api('announcements?id='+id,{method:'PUT',body:{title:a.title,content:a.content,linkUrl:a.linkUrl,linkLabel:a.linkLabel,postedBy:a.postedBy,acknowledgments:a.acknowledgments}});}
+  else{await api('announcements?id='+id,{method:'PUT',body:{title:a.title,content:a.content,links:a.links,postedBy:a.postedBy,acknowledgments:a.acknowledgments}});}
   renderAnnouncements();
 }
 
@@ -7712,7 +7749,8 @@ function _renderAnnouncementCard(a,activeStaffList,totalStaff,meSignedIn){
   const notYet=activeStaffList.filter(s=>!acks[s.id]);
   const resolved=!!a.resolvedAt;
   const createdStr=new Date(a.createdAt).toLocaleString('en-US',{month:'numeric',day:'numeric',year:'2-digit',hour:'numeric',minute:'2-digit'});
-  const linkBtn=a.linkUrl?`<a href="${a.linkUrl}" target="_blank" class="btn btn-g btn-sm" style="text-decoration:none;display:inline-block;margin-top:8px;border-color:var(--info);color:var(--info);">🔗 ${a.linkLabel||'View link'} ↗</a>`:'';
+  const linksArr=(a.links&&a.links.length)?a.links:(a.linkUrl?[{url:a.linkUrl,label:a.linkLabel||''}]:[]);
+  const linkBtn=linksArr.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">${linksArr.map(l=>`<a href="${l.url}" target="_blank" class="btn btn-g btn-sm" style="text-decoration:none;display:inline-block;border-color:var(--info);color:var(--info);">🔗 ${l.label||'View link'} ↗</a>`).join('')}</div>`:'';
   const ackList=ackedIds.length?`<div style="font-size:11px;color:var(--ok);margin-top:8px;"><strong>✓ Acknowledged by:</strong> ${ackedIds.map(id=>{const s=activeStaffList.find(x=>x.id===id);const t=new Date(acks[id]).toLocaleDateString('en-US',{month:'numeric',day:'numeric'});return s?`${s.name} (${t})`:'';}).filter(Boolean).join(', ')}</div>`:'';
   const notYetList=!resolved&&notYet.length?`<div style="font-size:11px;color:var(--warn);margin-top:4px;"><strong>Still needs to acknowledge:</strong> ${notYet.map(s=>s.name).join(', ')}</div>`:'';
   // Pre-fill the picker with the signed-in user so it's a single click.
