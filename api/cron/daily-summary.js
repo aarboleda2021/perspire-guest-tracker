@@ -197,6 +197,8 @@ module.exports = async function handler(req, res) {
     }).join('');
     const cl = log.contact_logs_done ? '<span style="color:#3D7A4F;">✓</span>' : '<span style="color:#9A9A9A;">—</span>';
     const ax = log.axle_followups_done ? '<span style="color:#3D7A4F;">✓</span>' : '<span style="color:#9A9A9A;">—</span>';
+    const shiftHrs = Number(log.axle_shift_hours || 0);
+    const axShift = shiftHrs > 0 ? `<strong>${shiftHrs}h</strong>` : '<span style="color:#9A9A9A;">—</span>';
     const filledIn = colKeys.some(k => { const dbKey = k.replace(/[A-Z]/g, m => '_' + m.toLowerCase()); const v = log[dbKey]; return v === 0 || v > 0; });
     const nameStyle = filledIn ? '' : 'color:#B85C38;';
     return `<tr>
@@ -204,6 +206,7 @@ module.exports = async function handler(req, res) {
       ${cells}
       <td style="padding:8px;text-align:center;border-bottom:1px solid #E8E0D8;">${cl}</td>
       <td style="padding:8px;text-align:center;border-bottom:1px solid #E8E0D8;">${ax}</td>
+      <td style="padding:8px;text-align:center;border-bottom:1px solid #E8E0D8;">${axShift}</td>
     </tr>`;
   }).join('');
 
@@ -216,6 +219,7 @@ module.exports = async function handler(req, res) {
   const totalsCells = colKeys.map(k => `<td style="padding:8px;text-align:center;font-weight:700;background:#FAF7F2;">${totals[k]}</td>`).join('');
   const clCount = staff.filter(s => { const log = logs.find(l => l.staff_id === s.id); return log && log.contact_logs_done; }).length;
   const axCount = staff.filter(s => { const log = logs.find(l => l.staff_id === s.id); return log && log.axle_followups_done; }).length;
+  const axShiftHoursTotal = staff.reduce((sum, s) => { const log = logs.find(l => l.staff_id === s.id); return sum + Number((log && log.axle_shift_hours) || 0); }, 0);
 
   // ── MISSED-GOAL EXPLANATIONS SECTION ──
   // Any staff/metric combo where they were below goal AND left a "why" note.
@@ -329,7 +333,8 @@ module.exports = async function handler(req, res) {
             <th style="padding:8px 10px;background:#FAF7F2;border-bottom:2px solid #E8E0D8;text-align:left;font-size:11px;">Staff</th>
             ${headerHtml}
             <th style="padding:6px 8px;background:#FAF7F2;border-bottom:2px solid #E8E0D8;text-align:center;font-size:11px;">Contact Logs</th>
-            <th style="padding:6px 8px;background:#FAF7F2;border-bottom:2px solid #E8E0D8;text-align:center;font-size:11px;">Axle</th>
+            <th style="padding:6px 8px;background:#FAF7F2;border-bottom:2px solid #E8E0D8;text-align:center;font-size:11px;">Axle f/u</th>
+            <th style="padding:6px 8px;background:#FAF7F2;border-bottom:2px solid #E8E0D8;text-align:center;font-size:11px;">Axle shift</th>
           </tr></thead>
           <tbody>
             ${staffRows}
@@ -338,6 +343,7 @@ module.exports = async function handler(req, res) {
               ${totalsCells}
               <td style="padding:8px;text-align:center;font-weight:700;background:#FAF7F2;">${clCount}/${staff.length}</td>
               <td style="padding:8px;text-align:center;font-weight:700;background:#FAF7F2;">${axCount}/${staff.length}</td>
+              <td style="padding:8px;text-align:center;font-weight:700;background:#FAF7F2;">${axShiftHoursTotal ? axShiftHoursTotal + 'h' : '—'}</td>
             </tr>
           </tbody>
         </table>
