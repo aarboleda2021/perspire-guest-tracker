@@ -9207,17 +9207,18 @@ function computeEngagementForStaff(staffId,month){
 
 function renderTeamComparison(logs,month,monthLbl,el){
   const teamStaff=activeStaff().filter(s=>s.id!=='mohogany');
-  const teamTotals={o:0,fv:0,m:0,p:0,c:0,pb:0};
+  const teamTotals={o:0,fv:0,m:0,p:0,c:0,pb:0,axc:0,axt:0,axh:0};
   const teamRows=teamStaff.map(s=>{
     const sLogs=logs.filter(l=>l.staffId===s.id);
-    const sMtd=sLogs.reduce((acc,l)=>{acc.o+=l.opportunities||0;acc.m+=l.membershipSales||0;acc.p+=l.packageSales||0;acc.c+=l.outboundCalls||0;acc.pb+=l.preBooked||0;acc.fv+=l.firstVisitsBooked||0;return acc;},{o:0,m:0,p:0,c:0,pb:0,fv:0});
-    teamTotals.o+=sMtd.o;teamTotals.fv+=sMtd.fv;teamTotals.m+=sMtd.m;teamTotals.p+=sMtd.p;teamTotals.c+=sMtd.c;teamTotals.pb+=sMtd.pb;
+    const sMtd=sLogs.reduce((acc,l)=>{acc.o+=l.opportunities||0;acc.m+=l.membershipSales||0;acc.p+=l.packageSales||0;acc.c+=l.outboundCalls||0;acc.pb+=l.preBooked||0;acc.fv+=l.firstVisitsBooked||0;acc.axc+=l.axleShiftCalls||0;acc.axt+=l.axleShiftTexts||0;acc.axh+=Number(l.axleShiftHours||0);return acc;},{o:0,m:0,p:0,c:0,pb:0,fv:0,axc:0,axt:0,axh:0});
+    teamTotals.o+=sMtd.o;teamTotals.fv+=sMtd.fv;teamTotals.m+=sMtd.m;teamTotals.p+=sMtd.p;teamTotals.c+=sMtd.c;teamTotals.pb+=sMtd.pb;teamTotals.axc+=sMtd.axc;teamTotals.axt+=sMtd.axt;teamTotals.axh+=sMtd.axh;
     const sGoalM=s.membershipGoal??(s.id==='victor'?5:10);
     const sGoalP=s.packageGoal??(s.id==='victor'?3:5);
     const mConv=sMtd.o>0?Math.round((sMtd.m/sMtd.o)*100):0;
     const pConv=sMtd.o>0?Math.round((sMtd.p/sMtd.o)*100):0;
     const allConv=sMtd.o>0?Math.round(((sMtd.m+sMtd.p)/sMtd.o)*100):0;
-    return`<tr><td class="dlg-staff">${s.name}</td><td>${sMtd.o}</td><td>${sMtd.fv}</td><td>${sMtd.m}/${sGoalM}</td><td>${sMtd.p}/${sGoalP}</td><td>${sMtd.c}</td><td>${sMtd.pb}</td><td>${mConv}%</td><td>${pConv}%</td><td>${allConv}%</td></tr>`;
+    const axHrsStr=sMtd.axh>0?sMtd.axh+'h':'—';
+    return`<tr><td class="dlg-staff">${s.name}</td><td>${sMtd.o}</td><td>${sMtd.fv}</td><td>${sMtd.m}/${sGoalM}</td><td>${sMtd.p}/${sGoalP}</td><td>${sMtd.c}</td><td>${sMtd.pb}</td><td>${mConv}%</td><td>${pConv}%</td><td>${allConv}%</td><td>${axHrsStr}</td><td>${sMtd.axc||'—'}</td><td>${sMtd.axt||'—'}</td></tr>`;
   }).join('');
   const teamM=activeStaff().filter(s=>s.id!=='mohogany').reduce((a,s)=>a+(s.membershipGoal??(s.id==='victor'?5:10)),0);
   const teamP=activeStaff().filter(s=>s.id!=='mohogany').reduce((a,s)=>a+(s.packageGoal??(s.id==='victor'?3:5)),0);
@@ -9246,12 +9247,19 @@ function renderTeamComparison(logs,month,monthLbl,el){
       <div class="pstat"><div class="pstat-lbl">Package Conv.</div><div class="pstat-val">${teamPConv}%</div><div class="pstat-sub">Packages ÷ Opps</div></div>
     </div>
 
+    <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 8px;">Axle Shifts (outreach-only blocks)</div>
+    <div class="pgrid3" style="margin-bottom:18px;">
+      <div class="pstat"><div class="pstat-lbl">Axle Hours</div><div class="pstat-val">${teamTotals.axh||0}<span style="font-size:14px;color:var(--muted);">h</span></div></div>
+      <div class="pstat"><div class="pstat-lbl">Axle Calls</div><div class="pstat-val">${teamTotals.axc}</div><div class="pstat-sub">Not counted in Outbound Calls above</div></div>
+      <div class="pstat"><div class="pstat-lbl">Axle Texts</div><div class="pstat-val">${teamTotals.axt}</div></div>
+    </div>
+
     <div class="sec-hdr"><div class="sec-title">Per-staff breakdown</div></div>
     <div class="dlg-wrap"><table class="dlg">
-      <thead><tr><th class="dlg-staff">Staff</th><th>Opps</th><th>FV Bkd</th><th>Memb</th><th>Packs</th><th>Calls</th><th>Pre-bk</th><th>Memb Conv.</th><th>Pkg Conv.</th><th>Purchase Conv.</th></tr></thead>
+      <thead><tr><th class="dlg-staff">Staff</th><th>Opps</th><th>FV Bkd</th><th>Memb</th><th>Packs</th><th>Calls</th><th>Pre-bk</th><th>Memb Conv.</th><th>Pkg Conv.</th><th>Purchase Conv.</th><th>Axle Hrs</th><th>Axle Calls</th><th>Axle Texts</th></tr></thead>
       <tbody>${teamRows}
       <tr style="border-top:2px solid var(--border);font-weight:700;background:var(--sand);">
-        <td class="dlg-staff">Team total</td><td>${teamTotals.o}</td><td>${teamTotals.fv}</td><td>${teamTotals.m}/${teamM}</td><td>${teamTotals.p}/${teamP}</td><td>${teamTotals.c}</td><td>${teamTotals.pb}</td><td>${teamMConv}%</td><td>${teamPConv}%</td><td>${teamAllConv}%</td>
+        <td class="dlg-staff">Team total</td><td>${teamTotals.o}</td><td>${teamTotals.fv}</td><td>${teamTotals.m}/${teamM}</td><td>${teamTotals.p}/${teamP}</td><td>${teamTotals.c}</td><td>${teamTotals.pb}</td><td>${teamMConv}%</td><td>${teamPConv}%</td><td>${teamAllConv}%</td><td>${teamTotals.axh||0}h</td><td>${teamTotals.axc}</td><td>${teamTotals.axt}</td>
       </tr></tbody>
     </table></div>
 
@@ -9342,8 +9350,11 @@ function renderIndividualPerformance(logs,month,monthLbl,staffId,el){
     acc.packageSales+=l.packageSales||0;
     acc.outboundCalls+=l.outboundCalls||0;
     acc.preBooked+=l.preBooked||0;
+    acc.axleShiftHours+=Number(l.axleShiftHours||0);
+    acc.axleShiftCalls+=l.axleShiftCalls||0;
+    acc.axleShiftTexts+=l.axleShiftTexts||0;
     return acc;
-  },{opportunities:0,firstVisitsBooked:0,membershipSales:0,packageSales:0,outboundCalls:0,preBooked:0});
+  },{opportunities:0,firstVisitsBooked:0,membershipSales:0,packageSales:0,outboundCalls:0,preBooked:0,axleShiftHours:0,axleShiftCalls:0,axleShiftTexts:0});
 
   // Build totals for ALL non-lead staff for ranking
   const teamStaff=activeStaff().filter(s=>s.id!=='mohogany');
@@ -9447,6 +9458,14 @@ function renderIndividualPerformance(logs,month,monthLbl,staffId,el){
       <div class="pstat"><div class="pstat-lbl">First Visits Booked</div><div class="pstat-val">${mtd.firstVisitsBooked}</div><div class="pstat-sub">${rankBadge(rFV.rank,rFV.total)}</div></div>
       <div class="pstat"><div class="pstat-lbl">Pre-booked Guests</div><div class="pstat-val">${mtd.preBooked}</div><div class="pstat-sub">${rankBadge(rPre.rank,rPre.total)}</div></div>
     </div>
+
+    ${mtd.axleShiftHours>0?`
+    <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:4px 0 8px;">Axle Shifts (outreach-only blocks)</div>
+    <div class="pgrid3" style="margin-bottom:18px;">
+      <div class="pstat"><div class="pstat-lbl">Axle Hours</div><div class="pstat-val">${mtd.axleShiftHours}<span style="font-size:14px;color:var(--muted);">h</span></div></div>
+      <div class="pstat"><div class="pstat-lbl">Axle Calls</div><div class="pstat-val">${mtd.axleShiftCalls}</div><div class="pstat-sub">Target: ${Math.round(mtd.axleShiftHours*20)} (20/hr)</div></div>
+      <div class="pstat"><div class="pstat-lbl">Axle Texts</div><div class="pstat-val">${mtd.axleShiftTexts}</div><div class="pstat-sub">Target: ${Math.round(mtd.axleShiftHours*45)} (45/hr)</div></div>
+    </div>`:''}
 
     ${(()=>{
       const e=computeEngagementForStaff(staffId,month);
