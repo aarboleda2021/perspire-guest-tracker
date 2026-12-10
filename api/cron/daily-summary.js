@@ -363,6 +363,31 @@ module.exports = async function handler(req, res) {
     </div>
   </body></html>`;
 
+  // ── PRUNE OLD UPLOAD-LOG ROWS ──
+  // Keep only the 20 most-recent __attendance-report-log and
+  // __member-report-log rows each. These record every CSV upload and are
+  // only ever read as "latest upload for this type", so older rows just
+  // bloat the events table and eat into Supabase's 1000-row API cap.
+  // Real calendar events and __pending/__dismissed-member rows are not
+  // touched. Wrapped in try/catch so a prune failure never blocks the
+  // daily email.
+  try {
+    for (const logTitle of ['__attendance-report-log', '__member-report-log']) {
+      const { data: rows } = await supabase
+        .from('events')
+        .select('id, created_at')
+        .eq('title', logTitle)
+        .order('created_at', { ascending: false });
+      const all = rows || [];
+      if (all.length > 20) {
+        const oldIds = all.slice(20).map(r => r.id);
+        await supabase.from('events').delete().in('id', oldIds);
+      }
+    }
+  } catch (e) {
+    console.warn('Upload-log prune failed (non-fatal):', e.message);
+  }
+
   // ── SEND EMAIL ──
   const recipient = process.env.DAILY_SUMMARY_EMAIL || process.env.NOTIFY_EMAIL_1;
   if (!process.env.RESEND_API_KEY || !recipient) {
