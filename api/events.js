@@ -8,10 +8,15 @@ module.exports = async function handler(req, res) {
   const id = req.query.id;
 
   if (req.method === 'GET') {
+    // Supabase caps responses at 1000 rows by default. The events table
+    // doubles as a log store for upload history, pending-member flags, and
+    // dismissed-member records, so it grows well past 1000. Request up to
+    // 10000 so real events aren't silently cut off.
     const { data, error } = await supabase
       .from('events')
       .select('*')
-      .order('start_date', { ascending: true });
+      .order('start_date', { ascending: true })
+      .range(0, 9999);
     if (error) return res.status(500).json({ error: error.message });
 
     const result = data.map(e => ({
