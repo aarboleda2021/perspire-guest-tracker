@@ -8,16 +8,23 @@ module.exports = async function handler(req, res) {
   const id = req.query.id;
 
   if (req.method === 'GET') {
-    // Supabase caps responses at 1000 rows by default. The events table
-    // doubles as a log store for upload history, pending-member flags, and
-    // dismissed-member records, so it grows well past 1000. Request up to
-    // 10000 so real events aren't silently cut off.
-    const { data, error } = await supabase
-      .from('events')
-      .select('*')
-      .order('start_date', { ascending: true })
-      .range(0, 9999);
-    if (error) return res.status(500).json({ error: error.message });
+    // Supabase enforces a server-side 1000-row cap (PostgREST max_rows)
+    // that a client-side range() can't override. The events table doubles
+    // as a log store for CSV upload history, pending-member flags, and
+    // dismissed-member records, so it grows well past 1000. Page through
+    // explicitly until we've pulled everything.
+    const pageSize = 1000;
+    let data = [];
+    for (let from = 0; from < 50000; from += pageSize) {
+      const { data: page, error } = await supabase
+        .from('events')
+        .select('*')
+        .order('start_date', { ascending: true })
+        .range(from, from + pageSize - 1);
+      if (error) return res.status(500).json({ error: error.message });
+      data = data.concat(page || []);
+      if (!page || page.length < pageSize) break;
+    }
 
     const result = data.map(e => ({
       id: e.id,
