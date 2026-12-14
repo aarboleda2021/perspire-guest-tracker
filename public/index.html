@@ -892,6 +892,16 @@
           <button class="btn btn-p" id="ct-submit-btn" onclick="submitCustomTask()">Add task</button>
         </div>
       </div>
+      <div class="toolbar" id="custom-tasks-toolbar" style="margin-top:12px;flex-wrap:wrap;">
+        <span class="tlbl">Show</span>
+        <select id="custom-tasks-filter" onchange="renderCustomTasksList()" style="min-width:150px;">
+          <option value="live" selected>Active + upcoming</option>
+          <option value="active">Active only</option>
+          <option value="upcoming">Upcoming only</option>
+          <option value="past">Past only</option>
+          <option value="all">All</option>
+        </select>
+      </div>
       <div id="custom-tasks-list" style="margin-top:12px;"></div>
     </div>
 
@@ -3918,7 +3928,18 @@ function renderCustomTasksList(){
   const isActive=t=>(t.startDate<=today)&&(!t.endDate||t.endDate>=today);
   const isUpcoming=t=>t.startDate>today;
   const isPast=t=>t.endDate&&t.endDate<today;
-  const sorted=[...customTasks].sort((a,b)=>{
+  const fil=document.getElementById('custom-tasks-filter')?.value||'live';
+  let filtered=customTasks;
+  if(fil==='live')filtered=customTasks.filter(t=>isActive(t)||isUpcoming(t));
+  else if(fil==='active')filtered=customTasks.filter(isActive);
+  else if(fil==='upcoming')filtered=customTasks.filter(isUpcoming);
+  else if(fil==='past')filtered=customTasks.filter(isPast);
+  if(!filtered.length){
+    const labels={live:'active or upcoming',active:'active',upcoming:'upcoming',past:'past',all:''};
+    el.innerHTML=`<div style="font-size:12px;color:var(--muted);padding:8px 0;font-style:italic;">No ${labels[fil]||''} custom tasks right now.</div>`;
+    return;
+  }
+  const sorted=[...filtered].sort((a,b)=>{
     const ra=isActive(a)?0:isUpcoming(a)?1:2;
     const rb=isActive(b)?0:isUpcoming(b)?1:2;
     if(ra!==rb)return ra-rb;
