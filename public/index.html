@@ -3945,7 +3945,12 @@ function renderCustomTasksList(){
     if(ra!==rb)return ra-rb;
     // Within the same status bucket, sort chronologically — earliest start
     // date first so upcoming tasks list in the order they'll actually happen.
-    return (a.startDate||'').localeCompare(b.startDate||'');
+    const dateCmp=(a.startDate||'').localeCompare(b.startDate||'');
+    if(dateCmp!==0)return dateCmp;
+    // Same date: order by shift so the day reads top-to-bottom — all-day
+    // (no specific shift) first, then Opening, then Closing.
+    const shiftRank=s=>s==='opening'?1:s==='closing'?2:0;
+    return shiftRank(a.suggestedFor)-shiftRank(b.suggestedFor);
   });
   el.innerHTML=sorted.map(t=>{
     const status=isActive(t)?'<span class="badge bhlt" style="font-size:9px;">ACTIVE</span>':isUpcoming(t)?'<span class="badge bm" style="font-size:9px;">UPCOMING</span>':'<span class="badge bia" style="font-size:9px;">PAST</span>';
