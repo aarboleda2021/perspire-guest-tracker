@@ -8515,6 +8515,7 @@ async function renderToday(){
     // workflow steps live in a modal instead of a long note).
     let instructionsBtn='';
     if(t.instructions==='yesterday-first-visit')instructionsBtn=`<button class="btn btn-g btn-sm" style="border-color:var(--info);color:var(--info);font-size:11px;margin-left:6px;" onclick="event.stopPropagation();openYesterdayFirstVisitInstructions()">📋 View steps</button>`;
+    else if(t.instructions==='retail-audit')instructionsBtn=`<button class="btn btn-g btn-sm" style="border-color:var(--info);color:var(--info);font-size:11px;margin-left:6px;" onclick="event.stopPropagation();openRetailAuditInstructions()">📋 View steps</button>`;
     if(instructionsBtn)scriptBtn=(scriptBtn||'')+instructionsBtn;
     else if(t.special==='cintas'&&!done)scriptBtn=`<button class="btn btn-p btn-sm" style="font-size:11px;" onclick="event.stopPropagation();openCintas()">👆 Click to log supply levels</button>`;
     let cintasSummary='';
@@ -8694,6 +8695,21 @@ function openCommissionRequirementsInstructions(){
     '<strong>🆕 emoji added to preferences on their Mindbody profile</strong> — <span style="color:var(--warn);font-weight:600;">MEMBERS ONLY.</span> Skip this for package holders. The emoji is how front-desk staff recognize a brand-new member at check-in so they can give extra care and punch their new member card.'
   ];
   document.getElementById('tp-script-body').innerHTML=`<ol style="margin:0 0 0 18px;padding:0;font-size:13px;line-height:1.7;">${items.map(s=>`<li style="margin-bottom:12px;">${s}</li>`).join('')}</ol><div style="margin-top:14px;padding:10px 14px;background:var(--infop);border-left:3px solid var(--info);border-radius:6px;font-size:12px;color:var(--info);line-height:1.5;">💡 No sales today? Still mark this "✓ Done" on your row — it tells leadership you checked and had nothing to process.</div>`;
+  document.getElementById('tp-script-modal').classList.add('open');
+}
+
+function openRetailAuditInstructions(){
+  document.getElementById('tp-script-title').textContent='🛍️ Retail audit — closing checklist';
+  document.getElementById('tp-script-sub').textContent='Catch retail items that staff mentioned in a session note during a busy time but forgot to charge for. Do this before you clock out.';
+  document.getElementById('tp-script-tabs').innerHTML='';
+  const steps=[
+    'In Mindbody, pull up <strong>today\'s schedule</strong>.',
+    'Click into each appointment one by one and read the <strong>session / contact log notes</strong>. Scan specifically for any mention of a retail product (lotion, towel, beverage, hat, candle, anything we sell at the front desk).',
+    'If a product is mentioned, open the guest\'s <strong>profile → Purchases</strong> and check whether that product was rung up with their session today. If it was, move on — nothing to do.',
+    'If the product was <strong>NOT</strong> charged, <strong>ring it up now</strong> on the guest\'s account before the day closes. Use the card on file if we have one, otherwise text the guest a payment link.',
+    'Leave a short note in the contact log (e.g. "Retail caught at close — charged $X for &lt;item>") so we have a paper trail and the next shift knows it was handled.'
+  ];
+  document.getElementById('tp-script-body').innerHTML=`<ol style="margin:0 0 0 18px;padding:0;font-size:13px;line-height:1.7;">${steps.map(s=>`<li style="margin-bottom:10px;">${s}</li>`).join('')}</ol><div style="margin-top:14px;padding:10px 14px;background:var(--infop);border-left:3px solid var(--info);border-radius:6px;font-size:12px;color:var(--info);line-height:1.5;">💡 Nothing to catch today? Still mark this "✓ Done" — it tells leadership you scanned.</div>`;
   document.getElementById('tp-script-modal').classList.add('open');
 }
 

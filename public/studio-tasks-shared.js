@@ -18,6 +18,7 @@
     {key:'sunday-cleaning-review',label:'Review the weekly cleaning list in the back — complete anything still outstanding',suggestedFor:'opening',days:[0],note:'Walk to the back and review the physical weekly cleaning checklist. Complete any items still unchecked before end of shift so we start the new week fresh.'},
     {key:'fridge-front',label:'Defrost front fridge at closing',days:[6],link:'https://docs.google.com/document/d/1X4fgZw_mgRCxw3ILLLBwYbwN33xf-_oeUvuKVZjiHH0/edit?tab=t.0#heading=h.tvjv9ryqveop'},
     {key:'fridge-back',label:'Defrost back fridge at closing',days:[0],link:'https://docs.google.com/document/d/1X4fgZw_mgRCxw3ILLLBwYbwN33xf-_oeUvuKVZjiHH0/edit?tab=t.0#heading=h.tvjv9ryqveop'},
+    {key:'retail-audit',label:'Scan today\'s appointments for unpaid retail',suggestedFor:'closing',days:[0,1,2,3,4,5,6],instructions:'retail-audit',note:'Staff sometimes note a retail item in a session note during a rush and forget to ring it up. This check catches those before the day closes.'},
   ];
 
   // Returns true if a task has no season restriction, or if the given YYYY-MM-DD
