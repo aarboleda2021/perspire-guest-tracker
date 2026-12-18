@@ -8704,9 +8704,9 @@ function openRetailAuditInstructions(){
   document.getElementById('tp-script-tabs').innerHTML='';
   const steps=[
     'In Mindbody, pull up <strong>today\'s schedule</strong>.',
-    'Click into each appointment one by one and read the <strong>session / contact log notes</strong>. Scan specifically for any mention of a retail product (lotion, towel, beverage, hat, candle, anything we sell at the front desk).',
+    'Scan the <strong>session / contact log notes</strong> on every appointment for any mention of a retail product (lotion, towel, beverage, hat, candle, anything we sell at the front desk).<br><br><span style="color:var(--ok);font-weight:600;">💡 Quick tip:</span> you don\'t need to click into each appointment. Just <strong>hover over "previous visits"</strong> and the latest note pops up in a quick-view tooltip. You can scan the whole day in under a minute.',
     'If a product is mentioned, open the guest\'s <strong>profile → Purchases</strong> and check whether that product was rung up with their session today. If it was, move on — nothing to do.',
-    'If the product was <strong>NOT</strong> charged, <strong>ring it up now</strong> on the guest\'s account before the day closes. Use the card on file if we have one, otherwise text the guest a payment link.',
+    'If the product was <strong>NOT</strong> charged, <strong>ring it up now</strong> on the guest\'s account using the card on file before the day closes.',
     'Leave a short note in the contact log (e.g. "Retail caught at close — charged $X for &lt;item>") so we have a paper trail and the next shift knows it was handled.'
   ];
   document.getElementById('tp-script-body').innerHTML=`<ol style="margin:0 0 0 18px;padding:0;font-size:13px;line-height:1.7;">${steps.map(s=>`<li style="margin-bottom:10px;">${s}</li>`).join('')}</ol><div style="margin-top:14px;padding:10px 14px;background:var(--infop);border-left:3px solid var(--info);border-radius:6px;font-size:12px;color:var(--info);line-height:1.5;">💡 Nothing to catch today? Still mark this "✓ Done" — it tells leadership you scanned.</div>`;
